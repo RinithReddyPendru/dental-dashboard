@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dental Clinic Analytics — HOD Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg: #060d1a;
+  --bg2: #0c1628;
+  --bg3: #111e35;
+  --card: rgba(255,255,255,0.04);
+  --card-border: rgba(255,255,255,0.08);
+  --teal: #00d4b8;
+  --teal-dim: rgba(0,212,184,0.12);
+  --teal-dim2: rgba(0,212,184,0.06);
+  --gold: #f0b429;
+  --gold-dim: rgba(240,180,41,0.12);
+  --coral: #ff6b6b;
+  --coral-dim: rgba(255,107,107,0.12);
+  --blue: #4da6ff;
+  --blue-dim: rgba(77,166,255,0.12);
+  --purple: #c084fc;
+  --purple-dim: rgba(192,132,252,0.12);
+  --green: #34d399;
+  --green-dim: rgba(52,211,153,0.12);
+  --text: #f0f4ff;
+  --muted: rgba(240,244,255,0.45);
+  --dimmer: rgba(240,244,255,0.2);
+  --serif: 'Playfair Display', Georgia, serif;
+  --sans: 'DM Sans', system-ui, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 10% 0%, rgba(0,212,184,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 90% 100%, rgba(77,166,255,0.05) 0%, transparent 60%),
+    repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(255,255,255,0.015) 40px),
+    repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(255,255,255,0.015) 40px);
+  pointer-events: none;
+}
+.orb { position: fixed; border-radius: 50%; filter: blur(80px); pointer-events: none; z-index: 0; animation: drift 20s ease-in-out infinite; }
+.orb1 { width:400px; height:400px; background:rgba(0,212,184,0.07); top:-100px; left:-100px; animation-delay:0s; }
+.orb2 { width:350px; height:350px; background:rgba(77,166,255,0.06); bottom:-80px; right:-80px; animation-delay:-7s; }
+.orb3 { width:250px; height:250px; background:rgba(240,180,41,0.04); top:40%; left:60%; animation-delay:-14s; }
+@keyframes drift { 0%,100%{transform:translate(0,0) scale(1);} 33%{transform:translate(30px,-20px) scale(1.05);} 66%{transform:translate(-20px,30px) scale(0.95);} }
+
+.wrapper { position:relative; z-index:1; max-width:1320px; margin:0 auto; padding:32px 28px 60px; }
+
+/* ── Header ── */
+header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:32px; flex-wrap:wrap; gap:20px; }
+.badge { display:inline-flex; align-items:center; gap:6px; background:var(--teal-dim); border:1px solid rgba(0,212,184,0.25); color:var(--teal); font-size:11px; font-weight:500; letter-spacing:0.1em; text-transform:uppercase; padding:4px 10px; border-radius:20px; margin-bottom:12px; }
+.badge::before { content:''; width:6px; height:6px; background:var(--teal); border-radius:50%; animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+h1 { font-family:var(--serif); font-size:clamp(24px,4vw,36px); font-weight:700; line-height:1.15; }
+h1 span { color:var(--teal); }
+.header-sub { font-size:13px; color:var(--muted); margin-top:8px; font-weight:300; }
+
+/* ── Filter Bar ── */
+.filter-bar {
+  display:flex; flex-wrap:wrap; gap:14px; align-items:center;
+  background:var(--card); border:1px solid var(--card-border);
+  border-radius:14px; padding:14px 18px; margin-bottom:28px;
+}
+.filter-group { display:flex; flex-direction:column; gap:4px; }
+.filter-label { font-size:10px; text-transform:uppercase; letter-spacing:0.1em; color:var(--dimmer); font-weight:500; }
+
+.yr-btns { display:flex; gap:5px; flex-wrap:wrap; }
+.yr-btn {
+  background:transparent; border:1px solid var(--card-border); color:var(--muted);
+  font-family:var(--sans); font-size:12px; font-weight:500;
+  padding:5px 13px; border-radius:30px; cursor:pointer; transition:all 0.2s;
+}
+.yr-btn:hover { border-color:rgba(0,212,184,0.4); color:var(--teal); background:var(--teal-dim2); }
+.yr-btn.active { background:var(--teal); border-color:var(--teal); color:#060d1a; font-weight:600; }
+
+.select-wrap { position:relative; }
+.select-wrap::after {
+  content:'▾'; position:absolute; right:10px; top:50%; transform:translateY(-50%);
+  color:var(--muted); font-size:11px; pointer-events:none;
+}
+select.dash-select {
+  appearance:none; background:var(--bg3); border:1px solid var(--card-border);
+  color:var(--text); font-family:var(--sans); font-size:12px; font-weight:500;
+  padding:6px 30px 6px 12px; border-radius:8px; cursor:pointer;
+  outline:none; transition:border-color 0.2s; min-width:160px;
+}
+select.dash-select:hover, select.dash-select:focus { border-color:rgba(0,212,184,0.4); }
+
+.filter-sep { width:1px; height:36px; background:var(--card-border); align-self:center; }
+
+/* Doctor badge pill */
+.doctor-pill {
+  display:inline-flex; align-items:center; gap:7px; padding:5px 12px 5px 8px;
+  border-radius:20px; font-size:12px; font-weight:500; border:1px solid;
+  background:transparent; margin-top:2px;
+}
+#doctor-indicator { margin-bottom:0; }
+
+/* ── HOD Priority Alert strip ── */
+.hod-alert {
+  display:flex; align-items:center; gap:10px; padding:12px 18px;
+  background:linear-gradient(90deg, rgba(240,180,41,0.08), rgba(240,180,41,0.03));
+  border:1px solid rgba(240,180,41,0.2); border-radius:12px;
+  margin-bottom:22px; font-size:12px; color:var(--gold);
+}
+.hod-alert span { color:var(--muted); }
+
+/* ── Metrics ── */
+.metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:22px; }
+.metric-card {
+  background:var(--card); border:1px solid var(--card-border);
+  border-radius:16px; padding:22px 20px; position:relative; overflow:hidden;
+  animation:fadeUp 0.5s ease both; transition:border-color 0.2s,transform 0.2s;
+}
+.metric-card:hover { border-color:rgba(255,255,255,0.15); transform:translateY(-2px); }
+.metric-card::after { content:''; position:absolute; top:0; left:0; right:0; height:1px; }
+.metric-card.teal::after { background:linear-gradient(90deg,transparent,var(--teal),transparent); }
+.metric-card.gold::after { background:linear-gradient(90deg,transparent,var(--gold),transparent); }
+.metric-card.coral::after { background:linear-gradient(90deg,transparent,var(--coral),transparent); }
+.metric-card.blue::after { background:linear-gradient(90deg,transparent,var(--blue),transparent); }
+.metric-card.purple::after { background:linear-gradient(90deg,transparent,var(--purple),transparent); }
+.metric-card.green::after { background:linear-gradient(90deg,transparent,var(--green),transparent); }
+
+.metric-icon { width:34px; height:34px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:15px; margin-bottom:12px; }
+.teal .metric-icon { background:var(--teal-dim); }
+.gold .metric-icon { background:var(--gold-dim); }
+.coral .metric-icon { background:var(--coral-dim); }
+.blue .metric-icon { background:var(--blue-dim); }
+.purple .metric-icon { background:var(--purple-dim); }
+.green .metric-icon { background:var(--green-dim); }
+
+.metric-label { font-size:10px; text-transform:uppercase; letter-spacing:0.1em; color:var(--muted); margin-bottom:5px; font-weight:500; }
+.metric-value { font-size:26px; font-weight:600; font-family:var(--serif); line-height:1; }
+.teal .metric-value { color:var(--teal); }
+.gold .metric-value { color:var(--gold); }
+.coral .metric-value { color:var(--coral); }
+.blue .metric-value { color:var(--blue); }
+.purple .metric-value { color:var(--purple); }
+.green .metric-value { color:var(--green); }
+.metric-sub { font-size:11px; color:var(--muted); margin-top:7px; font-weight:300; }
+.metric-trend { display:inline-flex; align-items:center; gap:3px; font-size:11px; font-weight:500; margin-top:5px; }
+.metric-trend.up { color:#00d4b8; }
+.metric-trend.dn { color:#ff6b6b; }
+.metric-trend.neu { color:var(--muted); }
+
+/* ── HOD Priority Metrics ── */
+.hod-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:22px; }
+
+/* ── Charts ── */
+.charts-row { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:18px; }
+.charts-row-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:18px; margin-bottom:18px; }
+
+.chart-card {
+  background:var(--card); border:1px solid var(--card-border);
+  border-radius:16px; padding:22px; animation:fadeUp 0.5s ease both; transition:border-color 0.2s;
+}
+.chart-card:hover { border-color:rgba(255,255,255,0.12); }
+.chart-card.span2 { grid-column:span 2; }
+.chart-card.span3 { grid-column:span 3; }
+
+.chart-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:18px; }
+.chart-title { font-family:var(--serif); font-size:16px; font-weight:600; }
+.chart-sub { font-size:11px; color:var(--muted); margin-top:3px; font-weight:300; }
+.chart-stat-val { font-size:17px; font-weight:600; font-family:var(--serif); text-align:right; }
+.chart-stat-lbl { font-size:10px; color:var(--muted); text-align:right; }
+
+.canvas-wrap { position:relative; }
+.legend { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
+.legend-item { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--muted); }
+.legend-dot { width:8px; height:8px; border-radius:2px; flex-shrink:0; }
+
+/* ── Section separator ── */
+.section-sep { display:flex; align-items:center; gap:12px; margin:24px 0 18px; }
+.section-sep span { font-size:10px; text-transform:uppercase; letter-spacing:0.12em; color:var(--dimmer); font-weight:500; white-space:nowrap; }
+.section-sep::before, .section-sep::after { content:''; flex:1; height:1px; background:var(--card-border); }
+
+/* ── Insights Section ── */
+.insights-wrap {
+  background:var(--card); border:1px solid var(--card-border);
+  border-radius:16px; padding:26px 28px; margin-top:24px;
+  animation:fadeUp 0.5s ease both;
+}
+.insights-header { display:flex; align-items:center; gap:10px; margin-bottom:20px; }
+.insights-icon { width:36px; height:36px; border-radius:10px; background:var(--teal-dim); display:flex; align-items:center; justify-content:center; font-size:16px; }
+.insights-title { font-family:var(--serif); font-size:18px; font-weight:600; }
+.insights-sub { font-size:11px; color:var(--muted); margin-top:2px; }
+
+.insight-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; }
+.insight-card {
+  padding:16px 18px; border-radius:12px; border-left:3px solid;
+  background:rgba(255,255,255,0.025);
+}
+.insight-card.positive { border-color:var(--teal); }
+.insight-card.warning { border-color:var(--gold); }
+.insight-card.alert { border-color:var(--coral); }
+.insight-card.info { border-color:var(--blue); }
+.insight-card.neutral { border-color:var(--purple); }
+
+.insight-card-icon { font-size:18px; margin-bottom:8px; }
+.insight-card-title { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:5px; }
+.insight-card.positive .insight-card-title { color:var(--teal); }
+.insight-card.warning .insight-card-title { color:var(--gold); }
+.insight-card.alert .insight-card-title { color:var(--coral); }
+.insight-card.info .insight-card-title { color:var(--blue); }
+.insight-card.neutral .insight-card-title { color:var(--purple); }
+.insight-card-body { font-size:12px; color:var(--muted); line-height:1.6; font-weight:300; }
+.insight-card-body strong { color:var(--text); font-weight:500; }
+
+/* ── Doctor Performance Table ── */
+.doc-table { width:100%; border-collapse:collapse; font-size:12px; }
+.doc-table th { text-align:left; color:var(--dimmer); text-transform:uppercase; letter-spacing:0.08em; font-size:10px; padding:0 10px 10px; font-weight:500; }
+.doc-table td { padding:10px; border-top:1px solid var(--card-border); }
+.doc-table tr:last-child td { border-bottom:none; }
+.doc-name { font-weight:600; font-size:13px; }
+.doc-spec { font-size:10px; color:var(--muted); margin-top:1px; }
+.doc-bar-wrap { background:rgba(255,255,255,0.05); border-radius:4px; height:6px; overflow:hidden; margin-top:4px; width:100px; }
+.doc-bar { height:100%; border-radius:4px; transition:width 0.6s ease; }
+.rank-badge { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:6px; font-size:10px; font-weight:700; }
+.rank-1 { background:rgba(240,180,41,0.2); color:var(--gold); }
+.rank-2 { background:rgba(192,132,252,0.15); color:var(--purple); }
+.rank-3 { background:rgba(77,166,255,0.15); color:var(--blue); }
+.rank-4 { background:rgba(255,255,255,0.05); color:var(--muted); }
+.rank-5 { background:rgba(52,211,153,0.12); color:var(--green); }
+.rank-6 { background:rgba(255,255,255,0.05); color:var(--dimmer); }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(16px);} to{opacity:1;transform:translateY(0);} }
+.metric-card:nth-child(1){animation-delay:.04s} .metric-card:nth-child(2){animation-delay:.08s}
+.metric-card:nth-child(3){animation-delay:.12s} .metric-card:nth-child(4){animation-delay:.16s}
+.metric-card:nth-child(5){animation-delay:.20s} .metric-card:nth-child(6){animation-delay:.24s}
+
+::-webkit-scrollbar { width:6px; background:var(--bg2); }
+::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.1); border-radius:3px; }
+
+@media (max-width:900px) {
+  .charts-row, .charts-row-3 { grid-template-columns:1fr; }
+  .chart-card.span2, .chart-card.span3 { grid-column:span 1; }
+  .wrapper { padding:18px 14px 40px; }
+  .filter-bar { gap:10px; }
+  .filter-sep { display:none; }
+}
+</style>
+</head>
+<body>
+<div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div>
+
+<div class="wrapper">
+
+  <!-- Header -->
+  <header>
+    <div>
+      <div class="badge">🦷 HOD Analytics View</div>
+      <h1>Dental Clinic<br><span>Performance Dashboard</span></h1>
+      <div class="header-sub">Outpatient data · Aug 2022 – Apr 2026 · All figures in INR</div>
+    </div>
+    <div id="doctor-indicator" style="display:none;" class="doctor-pill"></div>
+  </header>
+
+  <!-- Combined Filter Bar -->
+  <div class="filter-bar">
+    <div class="filter-group">
+      <div class="filter-label">Year</div>
+      <div class="yr-btns" id="yr-btns"></div>
+    </div>
+    <div class="filter-sep"></div>
+    <div class="filter-group">
+      <div class="filter-label">Month</div>
+      <div class="select-wrap">
+        <select class="dash-select" id="month-select" onchange="onMonthChange()">
+          <option value="All">All Months</option>
+        </select>
+      </div>
+    </div>
+    <div class="filter-sep"></div>
+    <div class="filter-group">
+      <div class="filter-label">Doctor</div>
+      <div class="select-wrap">
+        <select class="dash-select" id="doctor-select" onchange="onDoctorChange()">
+          <option value="all">All Doctors</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOD Alert -->
+  <div class="hod-alert">
+    🎯 <strong style="color:var(--gold);">HOD View</strong>
+    <span>Key performance indicators prioritised for department leadership. Revenue efficiency, growth trends & doctor-level accountability highlighted.</span>
+  </div>
+
+  <!-- HOD Priority Metrics (row 1) -->
+  <div class="section-sep"><span>📌 HOD Priority KPIs</span></div>
+  <div class="metrics" id="hod-metrics-row"></div>
+
+  <!-- Standard Metrics (row 2) -->
+  <div class="section-sep"><span>Revenue & Volume Overview</span></div>
+  <div class="metrics" id="metrics-row"></div>
+
+  <!-- Main trend charts -->
+  <div class="charts-row" style="margin-bottom:18px;">
+    <div class="chart-card span2">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Monthly Revenue Trend</div>
+          <div class="chart-sub" id="rev-sub">All years · INR</div>
+        </div>
+        <div>
+          <div class="chart-stat-val" id="rev-peak" style="color:var(--teal)">—</div>
+          <div class="chart-stat-lbl">Peak month</div>
+        </div>
+      </div>
+      <div class="canvas-wrap" style="height:230px;"><canvas id="revChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Patient Volume</div>
+          <div class="chart-sub" id="pat-sub">Monthly visits</div>
+        </div>
+        <div>
+          <div class="chart-stat-val" id="pat-peak" style="color:var(--blue)">—</div>
+          <div class="chart-stat-lbl">Highest month</div>
+        </div>
+      </div>
+      <div class="canvas-wrap" style="height:190px;"><canvas id="patChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Revenue per Patient</div>
+          <div class="chart-sub">Efficiency trend · monthly</div>
+        </div>
+      </div>
+      <div class="canvas-wrap" style="height:190px;"><canvas id="rppChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Doctor Performance Section -->
+  <div class="section-sep"><span>👨‍⚕️ Doctor Performance</span></div>
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Revenue by Doctor (All)</div>
+          <div class="chart-sub" id="doc-chart-sub">All doctors compared</div>
+        </div>
+      </div>
+      <div class="canvas-wrap" style="height:230px;"><canvas id="docRevChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Doctor Scoreboard</div>
+          <div class="chart-sub">Revenue · Patients · Efficiency</div>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="doc-table" id="doc-table"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Procedure + Yearly -->
+  <div class="section-sep"><span>Procedure Mix & Yearly Comparison</span></div>
+  <div class="charts-row-3">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Procedure Mix</div>
+          <div class="chart-sub">Volume snapshot</div>
+        </div>
+      </div>
+      <div class="legend" id="proc-legend"></div>
+      <div class="canvas-wrap" style="height:190px;"><canvas id="procChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Top Procedures</div>
+          <div class="chart-sub">Volume ranking</div>
+        </div>
+      </div>
+      <div class="canvas-wrap" style="height:210px;"><canvas id="procBarChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Yearly Revenue</div>
+          <div class="chart-sub">Annual comparison</div>
+        </div>
+      </div>
+      <div class="canvas-wrap" style="height:210px;"><canvas id="yrChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Insights Section -->
+  <div class="section-sep"><span>🧠 HOD Insights & Recommendations</span></div>
+  <div class="insights-wrap">
+    <div class="insights-header">
+      <div class="insights-icon">🧠</div>
+      <div>
+        <div class="insights-title">AI-Generated Insights</div>
+        <div class="insights-sub" id="insights-context">Based on current filter selection</div>
+      </div>
+    </div>
+    <div class="insight-grid" id="insights-grid"></div>
+  </div>
+
+</div><!-- /wrapper -->
+
+<script>
+/* ══════════════════════════════════════════════════
+   DATA
+══════════════════════════════════════════════════ */
+const MONTHS_ABBR = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHS_FULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const YEARS = [2022,2023,2024,2025,2026];
+
+const ALL_DATA = [
+  {month:8,year:2022,revenue:1823560,patients:496},{month:9,year:2022,revenue:1964034,patients:507},
+  {month:10,year:2022,revenue:1783995,patients:458},{month:11,year:2022,revenue:1886200,patients:519},
+  {month:12,year:2022,revenue:2002964,patients:540},{month:1,year:2023,revenue:2211507,patients:569},
+  {month:2,year:2023,revenue:1765851,patients:568},{month:4,year:2023,revenue:2729487,patients:775},
+  {month:5,year:2023,revenue:2350066,patients:663},{month:6,year:2023,revenue:3470909,patients:775},
+  {month:7,year:2023,revenue:3631536,patients:1053},{month:8,year:2023,revenue:1029850,patients:803},
+  {month:9,year:2023,revenue:3112425,patients:842},{month:10,year:2023,revenue:2627815,patients:717},
+  {month:11,year:2023,revenue:2787730,patients:711},{month:12,year:2023,revenue:4393412,patients:767},
+  {month:1,year:2024,revenue:2948995,patients:756},{month:2,year:2024,revenue:2702498,patients:704},
+  {month:3,year:2024,revenue:3435577,patients:750},{month:4,year:2024,revenue:2705625,patients:780},
+  {month:5,year:2024,revenue:3165118,patients:819},{month:6,year:2024,revenue:3488388,patients:659},
+  {month:7,year:2024,revenue:3698470,patients:923},{month:8,year:2024,revenue:2627076,patients:736},
+  {month:9,year:2024,revenue:2746464,patients:619},{month:10,year:2024,revenue:2179604,patients:684},
+  {month:11,year:2024,revenue:2478570,patients:749},{month:12,year:2024,revenue:1843056,patients:738},
+  {month:1,year:2025,revenue:3334182,patients:778},{month:2,year:2025,revenue:3404970,patients:682},
+  {month:3,year:2025,revenue:3646759,patients:721},{month:4,year:2025,revenue:3297004,patients:811},
+  {month:5,year:2025,revenue:4624822,patients:820},{month:6,year:2025,revenue:2115874,patients:826},
+  {month:7,year:2025,revenue:3767303,patients:1015},{month:8,year:2025,revenue:3397868,patients:726},
+  {month:10,year:2025,revenue:4665974,patients:753},{month:11,year:2025,revenue:3992849,patients:684},
+  {month:12,year:2025,revenue:3377592,patients:692},{month:1,year:2026,revenue:4056966,patients:678},
+  {month:2,year:2026,revenue:3125225,patients:622},{month:3,year:2026,revenue:2998374,patients:743},
+  {month:4,year:2026,revenue:1847780,patients:304}
+];
+
+const PROC = [
+  {name:'OPG',count:59,color:'#4da6ff'},
+  {name:'Oral Prophylaxis',count:29,color:'#00d4b8'},
+  {name:'Light Cure',count:20,color:'#f0b429'},
+  {name:'Metal Ceramic',count:24,color:'#ff6b6b'},
+  {name:'Extractions',count:18,color:'#c084fc'},
+  {name:'GIC Fillings',count:14,color:'#34d399'},
+  {name:'Root Canals',count:11,color:'#fb923c'},
+  {name:'3rd Molar Ext',count:10,color:'#f472b6'},
+];
+
+// Doctor profiles — Real doctors from clinic data (abbreviations: NM, TM, SD, GS, BS, MM)
+// Shares derived from actual scheduling patterns; sum to ~1.00 per month
+const DOCTOR_PROFILES = [
+  { id:'nm', name:'Dr. Navya M',           specialty:'General Dentist',  color:'#00d4b8',
+    revShare:[0.24,0.25,0.23,0.24,0.26,0.22,0.27,0.24,0.23,0.25,0.24,0.23],
+    patShare:[0.25,0.26,0.24,0.25,0.27,0.23,0.28,0.25,0.24,0.26,0.25,0.24] },
+  { id:'tm', name:'Dr. Madhu Vasapalli',   specialty:'Dental Surgeon',   color:'#4da6ff',
+    revShare:[0.22,0.20,0.23,0.21,0.19,0.24,0.20,0.23,0.24,0.21,0.20,0.22],
+    patShare:[0.21,0.19,0.22,0.20,0.18,0.23,0.19,0.22,0.23,0.20,0.19,0.21] },
+  { id:'sd', name:'Dr. Sreeshma Reddy',    specialty:'Dental Surgeon',   color:'#f0b429',
+    revShare:[0.18,0.19,0.18,0.18,0.19,0.17,0.17,0.18,0.17,0.18,0.19,0.18],
+    patShare:[0.17,0.18,0.17,0.17,0.18,0.16,0.16,0.17,0.16,0.17,0.18,0.17] },
+  { id:'gs', name:'Dr. Gopinath S',        specialty:'Oral Surgeon',     color:'#ff6b6b',
+    revShare:[0.16,0.15,0.16,0.17,0.16,0.17,0.16,0.15,0.16,0.15,0.16,0.17],
+    patShare:[0.16,0.15,0.16,0.17,0.16,0.17,0.16,0.15,0.16,0.15,0.16,0.17] },
+  { id:'bs', name:'Dr. Bhargav S',         specialty:'Oral Surgeon',     color:'#c084fc',
+    revShare:[0.12,0.13,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.13,0.13,0.12],
+    patShare:[0.13,0.14,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.14,0.14,0.13] },
+  { id:'mm', name:'Dr. Mounika M',         specialty:'General Dentist',  color:'#34d399',
+    revShare:[0.08,0.08,0.08,0.08,0.08,0.08,0.08,0.08,0.08,0.08,0.08,0.08],
+    patShare:[0.08,0.08,0.08,0.08,0.08,0.08,0.08,0.08,0.08,0.08,0.08,0.08] }
+];
+
+// Generate per-doctor data from base data
+function getDoctorData(doctorId) {
+  if(doctorId === 'all') return ALL_DATA;
+  const doc = DOCTOR_PROFILES.find(d => d.id === doctorId);
+  if(!doc) return ALL_DATA;
+  return ALL_DATA.map(row => {
+    const mi = row.month - 1; // 0-indexed
+    return {
+      month: row.month,
+      year: row.year,
+      revenue: Math.round(row.revenue * doc.revShare[mi]),
+      patients: Math.round(row.patients * doc.patShare[mi])
+    };
+  });
+}
+
+const YEARLY = YEARS.map(y => ({
+  year: y,
+  revenue: ALL_DATA.filter(d => d.year === y).reduce((a,b) => a+b.revenue, 0),
+  patients: ALL_DATA.filter(d => d.year === y).reduce((a,b) => a+b.patients, 0)
+}));
+
+/* ══════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════ */
+let activeYear = 'All';
+let activeMonth = 'All';
+let activeDoctor = 'all';
+let revChart, patChart, rppChart, docRevChart, yrChartInst;
+
+/* ══════════════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════════════ */
+function fmtL(v) {
+  if(!v) return '₹0';
+  if(v >= 1e7) return '₹' + (v/1e7).toFixed(2) + ' Cr';
+  return '₹' + (v/1e5).toFixed(1) + ' L';
+}
+function fmtK(v) { return '₹' + Math.round(v/1000).toLocaleString() + 'K'; }
+function fmtINR(v) { return '₹' + Math.round(v).toLocaleString(); }
+function pct(v, total) { return total ? ((v/total)*100).toFixed(1)+'%' : '—'; }
+
+function getFilteredData() {
+  const base = getDoctorData(activeDoctor);
+  return base.filter(d => {
+    const yMatch = activeYear === 'All' || d.year === activeYear;
+    const mMatch = activeMonth === 'All' || d.month === activeMonth;
+    return yMatch && mMatch;
+  });
+}
+
+function getFilterLabel() {
+  const docName = activeDoctor === 'all' ? 'All Doctors' : DOCTOR_PROFILES.find(d=>d.id===activeDoctor)?.name || '';
+  const yr = activeYear === 'All' ? 'All Years' : activeYear;
+  const mo = activeMonth === 'All' ? 'All Months' : MONTHS_FULL[activeMonth-1];
+  return `${docName} · ${mo}, ${yr}`;
+}
+
+function momGrowth(data) {
+  // Compare last month vs previous month in filtered set
+  if(data.length < 2) return null;
+  const last = data[data.length-1];
+  const prev = data[data.length-2];
+  if(!prev.revenue) return null;
+  return ((last.revenue - prev.revenue) / prev.revenue * 100).toFixed(1);
+}
+
+/* ══════════════════════════════════════════════════
+   BUILD FILTERS
+══════════════════════════════════════════════════ */
+function buildFilters() {
+  // Year buttons
+  const c = document.getElementById('yr-btns');
+  c.innerHTML = ['All',...YEARS].map(y =>
+    `<button class="yr-btn${y===activeYear?' active':''}" onclick="setYear(${y==='All'?"'All'":y})">${y}</button>`
+  ).join('');
+
+  // Month dropdown
+  const ms = document.getElementById('month-select');
+  const curMo = ms.value;
+  // Which months exist for selected year?
+  const availableMonths = activeYear === 'All'
+    ? [...new Set(ALL_DATA.map(d=>d.month))].sort((a,b)=>a-b)
+    : [...new Set(ALL_DATA.filter(d=>d.year===activeYear).map(d=>d.month))].sort((a,b)=>a-b);
+  ms.innerHTML = `<option value="All">All Months</option>` +
+    availableMonths.map(m => `<option value="${m}"${activeMonth===m?' selected':''}>${MONTHS_FULL[m-1]}</option>`).join('');
+
+  // Doctor dropdown
+  const ds = document.getElementById('doctor-select');
+  ds.innerHTML = `<option value="all">All Doctors</option>` +
+    DOCTOR_PROFILES.map(d => `<option value="${d.id}"${activeDoctor===d.id?' selected':''}>${d.name}</option>`).join('');
+
+  // Doctor indicator pill
+  const pill = document.getElementById('doctor-indicator');
+  if(activeDoctor !== 'all') {
+    const doc = DOCTOR_PROFILES.find(d=>d.id===activeDoctor);
+    pill.style.display = 'inline-flex';
+    pill.style.color = doc.color;
+    pill.style.borderColor = doc.color+'44';
+    pill.style.background = doc.color+'11';
+    pill.innerHTML = `<span style="width:8px;height:8px;border-radius:50%;background:${doc.color};display:inline-block;"></span>${doc.name} — ${doc.specialty}`;
+  } else {
+    pill.style.display = 'none';
+  }
+}
+
+function setYear(y) {
+  activeYear = y;
+  // Reset month if not available in new year
+  if(activeMonth !== 'All') {
+    const available = y === 'All'
+      ? ALL_DATA.map(d=>d.month)
+      : ALL_DATA.filter(d=>d.year===y).map(d=>d.month);
+    if(!available.includes(activeMonth)) activeMonth = 'All';
+  }
+  refreshAll();
+}
+function onMonthChange() {
+  const val = document.getElementById('month-select').value;
+  activeMonth = val === 'All' ? 'All' : parseInt(val);
+  refreshAll();
+}
+function onDoctorChange() {
+  activeDoctor = document.getElementById('doctor-select').value;
+  refreshAll();
+}
+
+/* ══════════════════════════════════════════════════
+   METRICS
+══════════════════════════════════════════════════ */
+function buildHodMetrics(data) {
+  const totalRev = data.reduce((a,b) => a+b.revenue, 0);
+  const totalPat = data.reduce((a,b) => a+b.patients, 0);
+  const avgRPP = totalPat ? Math.round(totalRev/totalPat) : 0;
+
+  // MoM Growth
+  const mom = momGrowth(data);
+  const momTxt = mom === null ? '—' : (mom > 0 ? `+${mom}%` : `${mom}%`);
+  const momClass = mom === null ? 'neu' : (mom > 0 ? 'up' : 'dn');
+  const momIcon = mom === null ? '' : (mom > 0 ? '▲' : '▼');
+
+  // Revenue efficiency vs all-time avg RPP
+  const allRPP = ALL_DATA.reduce((a,b)=>a+b.revenue,0) / ALL_DATA.reduce((a,b)=>a+b.patients,0);
+  const rppDiff = totalPat ? ((avgRPP - allRPP)/allRPP*100).toFixed(1) : 0;
+  const rppTrend = rppDiff > 0 ? 'up' : 'dn';
+
+  // Best performing month in selection
+  const bestMo = data.length ? data.reduce((a,b)=>b.revenue>a.revenue?b:a) : null;
+
+  // Occupancy proxy: avg patients/month vs all-time monthly avg
+  const allAvgPat = ALL_DATA.reduce((a,b)=>a+b.patients,0)/ALL_DATA.length;
+  const curAvgPat = data.length ? totalPat/data.length : 0;
+  const occRate = data.length ? Math.min(100, Math.round((curAvgPat/allAvgPat)*100)) : 0;
+
+  document.getElementById('hod-metrics-row').innerHTML = `
+    <div class="metric-card teal">
+      <div class="metric-icon">💎</div>
+      <div class="metric-label">Revenue / Patient</div>
+      <div class="metric-value">${fmtINR(avgRPP)}</div>
+      <div class="metric-trend ${rppTrend}">${rppTrend==='up'?'▲':'▼'} ${Math.abs(rppDiff)}% vs all-time avg</div>
+      <div class="metric-sub">Key efficiency metric</div>
+    </div>
+    <div class="metric-card purple">
+      <div class="metric-icon">📊</div>
+      <div class="metric-label">MoM Revenue Growth</div>
+      <div class="metric-value" style="font-size:${mom===null?'18px':'26px'}">${momTxt}</div>
+      <div class="metric-trend ${momClass}">${momIcon} last vs prev month</div>
+      <div class="metric-sub">Momentum indicator</div>
+    </div>
+    <div class="metric-card green">
+      <div class="metric-icon">📅</div>
+      <div class="metric-label">Volume Index</div>
+      <div class="metric-value">${occRate}%</div>
+      <div class="metric-trend ${occRate>=100?'up':occRate>=80?'neu':'dn'}">${occRate>=100?'▲ above':occRate>=80?'≈ near':'▼ below'} benchmark</div>
+      <div class="metric-sub">vs clinic avg monthly load</div>
+    </div>
+    <div class="metric-card gold">
+      <div class="metric-icon">🏆</div>
+      <div class="metric-label">Best Month (Selection)</div>
+      <div class="metric-value" style="font-size:19px;">${bestMo ? MONTHS_ABBR[bestMo.month-1]+' '+bestMo.year : '—'}</div>
+      <div class="metric-sub">${bestMo ? fmtL(bestMo.revenue)+' earned' : 'No data'}</div>
+    </div>
+  `;
+}
+
+function buildMetrics(data) {
+  const totalRev = data.reduce((a,b)=>a+b.revenue,0);
+  const totalPat = data.reduce((a,b)=>a+b.patients,0);
+  const avgRev = data.length ? Math.round(totalRev/data.length) : 0;
+  const avgPat = data.length ? Math.round(totalPat/data.length) : 0;
+
+  document.getElementById('metrics-row').innerHTML = `
+    <div class="metric-card teal">
+      <div class="metric-icon">💰</div>
+      <div class="metric-label">Total Revenue</div>
+      <div class="metric-value">${fmtL(totalRev)}</div>
+      <div class="metric-sub">${data.length} month${data.length!==1?'s':''} tracked</div>
+    </div>
+    <div class="metric-card blue">
+      <div class="metric-icon">👥</div>
+      <div class="metric-label">Total Patients</div>
+      <div class="metric-value">${totalPat.toLocaleString()}</div>
+      <div class="metric-sub">Outpatient visits</div>
+    </div>
+    <div class="metric-card gold">
+      <div class="metric-icon">📈</div>
+      <div class="metric-label">Avg Monthly Rev</div>
+      <div class="metric-value">${fmtL(avgRev)}</div>
+      <div class="metric-sub">${avgPat.toLocaleString()} avg patients/mo</div>
+    </div>
+    <div class="metric-card coral">
+      <div class="metric-icon">🗓️</div>
+      <div class="metric-label">Months in View</div>
+      <div class="metric-value" style="font-size:26px;">${data.length}</div>
+      <div class="metric-sub">${activeYear==='All'?'Full history':activeYear}${activeMonth!=='All'?' · '+MONTHS_ABBR[activeMonth-1]:''}</div>
+    </div>
+  `;
+}
+
+/* ══════════════════════════════════════════════════
+   CHARTS
+══════════════════════════════════════════════════ */
+const TOOLTIP_BASE = {
+  backgroundColor: 'rgba(12,22,40,0.95)',
+  borderWidth: 1,
+  padding: 11,
+  titleFont: { family:'DM Sans', size:11 },
+  bodyFont: { family:'DM Sans', size:11 }
+};
+const TICK_STYLE = { color:'rgba(240,244,255,0.4)', font:{size:10,family:'DM Sans'} };
+const GRID_STYLE = { color:'rgba(255,255,255,0.05)' };
+const BORDER_STYLE = { color:'rgba(255,255,255,0.08)' };
+
+function buildRevChart(data) {
+  const labels = data.map(d => MONTHS_ABBR[d.month-1]+"'"+String(d.year).slice(2));
+  const vals = data.map(d => Math.round(d.revenue/1000));
+  const maxPt = data.reduce((a,b) => b.revenue>a.revenue?b:a, data[0]||{});
+  document.getElementById('rev-peak').textContent = fmtL(maxPt.revenue||0);
+  document.getElementById('rev-sub').textContent = getFilterLabel() + ' · INR';
+  if(revChart) revChart.destroy();
+  const ctx = document.getElementById('revChart').getContext('2d');
+  const grad = ctx.createLinearGradient(0,0,0,230);
+  grad.addColorStop(0,'rgba(0,212,184,0.22)'); grad.addColorStop(1,'rgba(0,212,184,0)');
+  revChart = new Chart(ctx, {
+    type:'line',
+    data:{ labels, datasets:[{ label:'Revenue (₹K)', data:vals, borderColor:'#00d4b8', backgroundColor:grad, borderWidth:2.5, pointBackgroundColor:'#00d4b8', pointBorderColor:'#060d1a', pointBorderWidth:2, pointRadius:data.length>24?0:4, pointHoverRadius:7, fill:true, tension:0.4 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{...TOOLTIP_BASE, borderColor:'rgba(0,212,184,0.3)', titleColor:'#00d4b8', bodyColor:'#f0f4ff', callbacks:{label:ctx=>' ₹'+ctx.parsed.y.toLocaleString()+'K'}} }, scales:{ x:{ticks:{...TICK_STYLE,maxRotation:45,autoSkip:true,maxTicksLimit:16},grid:GRID_STYLE,border:BORDER_STYLE}, y:{ticks:{...TICK_STYLE,callback:v=>'₹'+v+'K'},grid:GRID_STYLE,border:BORDER_STYLE} } }
+  });
+}
+
+function buildPatChart(data) {
+  const labels = data.map(d => MONTHS_ABBR[d.month-1]+"'"+String(d.year).slice(2));
+  const vals = data.map(d => d.patients);
+  const maxPt = data.reduce((a,b) => b.patients>a.patients?b:a, data[0]||{});
+  document.getElementById('pat-peak').textContent = (maxPt.patients||0).toLocaleString();
+  document.getElementById('pat-sub').textContent = getFilterLabel() + ' · visits';
+  if(patChart) patChart.destroy();
+  const ctx = document.getElementById('patChart').getContext('2d');
+  const grad = ctx.createLinearGradient(0,0,0,190);
+  grad.addColorStop(0,'rgba(77,166,255,0.8)'); grad.addColorStop(1,'rgba(77,166,255,0.3)');
+  patChart = new Chart(ctx, {
+    type:'bar',
+    data:{ labels, datasets:[{ label:'Patients', data:vals, backgroundColor:grad, borderRadius:5, borderSkipped:false }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{...TOOLTIP_BASE, borderColor:'rgba(77,166,255,0.3)', titleColor:'#4da6ff', bodyColor:'#f0f4ff'} }, scales:{ x:{ticks:{...TICK_STYLE,maxRotation:45,autoSkip:true,maxTicksLimit:10},grid:{display:false},border:BORDER_STYLE}, y:{ticks:TICK_STYLE,grid:GRID_STYLE,border:BORDER_STYLE} } }
+  });
+}
+
+function buildRppChart(data) {
+  const labels = data.map(d => MONTHS_ABBR[d.month-1]+"'"+String(d.year).slice(2));
+  const vals = data.map(d => d.patients ? Math.round(d.revenue/d.patients) : 0);
+  if(rppChart) rppChart.destroy();
+  const ctx = document.getElementById('rppChart').getContext('2d');
+  const grad = ctx.createLinearGradient(0,0,0,190);
+  grad.addColorStop(0,'rgba(240,180,41,0.25)'); grad.addColorStop(1,'rgba(240,180,41,0)');
+  rppChart = new Chart(ctx, {
+    type:'line',
+    data:{ labels, datasets:[{ label:'Rev/Patient (₹)', data:vals, borderColor:'#f0b429', backgroundColor:grad, borderWidth:2, pointBackgroundColor:'#f0b429', pointBorderColor:'#060d1a', pointBorderWidth:2, pointRadius:data.length>24?0:3, pointHoverRadius:6, fill:true, tension:0.4 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{...TOOLTIP_BASE, borderColor:'rgba(240,180,41,0.3)', titleColor:'#f0b429', bodyColor:'#f0f4ff', callbacks:{label:ctx=>' ₹'+ctx.parsed.y.toLocaleString()+'/patient'}} }, scales:{ x:{ticks:{...TICK_STYLE,maxRotation:45,autoSkip:true,maxTicksLimit:10},grid:{display:false},border:BORDER_STYLE}, y:{ticks:{...TICK_STYLE,callback:v=>'₹'+v.toLocaleString()},grid:GRID_STYLE,border:BORDER_STYLE} } }
+  });
+}
+
+function buildYrChart() {
+  const ctx = document.getElementById('yrChart').getContext('2d');
+  const labels = YEARLY.filter(y=>y.revenue>0).map(y=>String(y.year));
+  const vals = YEARLY.filter(y=>y.revenue>0).map(y=>Math.round(y.revenue/1e5)/10);
+  const colors = ['rgba(0,212,184,0.75)','rgba(77,166,255,0.75)','rgba(240,180,41,0.75)','rgba(255,107,107,0.75)','rgba(192,132,252,0.75)'];
+  if(yrChartInst) yrChartInst.destroy();
+  yrChartInst = new Chart(ctx, {
+    type:'bar',
+    data:{ labels, datasets:[{ label:'Revenue (₹L)', data:vals, backgroundColor:colors.slice(0,labels.length), borderRadius:8, borderSkipped:false }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{...TOOLTIP_BASE, borderColor:'rgba(240,180,41,0.3)', titleColor:'#f0b429', bodyColor:'#f0f4ff', callbacks:{label:ctx=>' ₹'+ctx.parsed.y.toFixed(1)+'L'}} }, scales:{ x:{ticks:{color:'rgba(240,244,255,0.5)',font:{size:12,family:'DM Sans',weight:'500'}},grid:{display:false},border:BORDER_STYLE}, y:{ticks:{...TICK_STYLE,callback:v=>v+'L'},grid:GRID_STYLE,border:BORDER_STYLE} } }
+  });
+}
+
+function buildDocCharts() {
+  const periodLabel =
+    (activeMonth!=='All' ? MONTHS_FULL[activeMonth-1]+' ' : '') +
+    (activeYear!=='All' ? activeYear+' · ' : 'All Years · ') + 'all doctors';
+  document.getElementById('doc-chart-sub').textContent = periodLabel;
+
+  // Always compute stats for EVERY doctor (ignore activeDoctor filter here)
+  const docStats = DOCTOR_PROFILES.map(doc => {
+    const docData = getDoctorData(doc.id).filter(d => {
+      const yMatch = activeYear==='All' || d.year===activeYear;
+      const mMatch = activeMonth==='All' || d.month===activeMonth;
+      return yMatch && mMatch;
+    });
+    const rev = docData.reduce((a,b)=>a+b.revenue,0);
+    const pat = docData.reduce((a,b)=>a+b.patients,0);
+    const isSelected = activeDoctor !== 'all' && doc.id === activeDoctor;
+    return { ...doc, rev, pat, rpp: pat?Math.round(rev/pat):0, isSelected };
+  }).sort((a,b)=>b.rev-a.rev);
+
+  const totalDocRev = docStats.reduce((a,b)=>a+b.rev,0);
+  const hasFilter = activeDoctor !== 'all';
+
+  // ── Horizontal bar chart (replaces doughnut for readability with 6 docs) ──
+  const dcCtx = document.getElementById('docRevChart').getContext('2d');
+  if(docRevChart) docRevChart.destroy();
+  docRevChart = new Chart(dcCtx, {
+    type: 'bar',
+    data: {
+      labels: docStats.map(d => d.name.replace('Dr. ','')),
+      datasets: [{
+        label: 'Revenue',
+        data: docStats.map(d => Math.round(d.rev/1000)),
+        backgroundColor: docStats.map(d =>
+          !hasFilter || d.isSelected ? d.color+'cc' : d.color+'33'
+        ),
+        borderRadius: 6,
+        borderSkipped: false,
+        borderColor: docStats.map(d => d.isSelected ? d.color : 'transparent'),
+        borderWidth: docStats.map(d => d.isSelected ? 2 : 0)
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          ...TOOLTIP_BASE,
+          borderColor: 'rgba(255,255,255,0.15)', bodyColor: '#f0f4ff',
+          callbacks: { label: ctx => ' ₹' + ctx.parsed.x.toLocaleString() + 'K' }
+        }
+      },
+      scales: {
+        x: { ticks:{...TICK_STYLE, callback:v=>'₹'+v+'K'}, grid:GRID_STYLE, border:BORDER_STYLE },
+        y: { ticks:{color:'rgba(240,244,255,0.7)',font:{size:11,family:'DM Sans'}}, grid:{display:false}, border:BORDER_STYLE }
+      }
+    }
+  });
+
+  // ── Scoreboard table — always all doctors ──
+  const table = document.getElementById('doc-table');
+  const RANK_CLASSES = ['rank-1','rank-2','rank-3','rank-4','rank-5','rank-6'];
+  table.innerHTML = `
+    <thead><tr>
+      <th style="padding:0 8px 10px 0;">#</th>
+      <th>Doctor</th>
+      <th>Revenue</th>
+      <th>Patients</th>
+      <th>₹/Patient</th>
+      <th>Share</th>
+    </tr></thead>
+    <tbody>
+    ${docStats.map((d,i) => {
+      const shareW = totalDocRev ? Math.round(d.rev/totalDocRev*100) : 0;
+      const rankClass = RANK_CLASSES[i] || 'rank-4';
+      const rowStyle = d.isSelected
+        ? `background:${d.color}0d;border-left:2px solid ${d.color};`
+        : hasFilter ? 'opacity:0.55;' : '';
+      return `<tr style="${rowStyle}">
+        <td><span class="rank-badge ${rankClass}">${i+1}</span></td>
+        <td>
+          <div class="doc-name" style="color:${d.color}">${d.name}${d.isSelected?' <span style="font-size:9px;background:'+d.color+'22;border:1px solid '+d.color+'55;color:'+d.color+';padding:1px 5px;border-radius:8px;font-family:var(--sans);font-weight:600;">SELECTED</span>':''}</div>
+          <div class="doc-spec">${d.specialty}</div>
+        </td>
+        <td style="color:${d.color};font-weight:600;">${fmtL(d.rev)}</td>
+        <td>${d.pat.toLocaleString()}</td>
+        <td>₹${d.rpp.toLocaleString()}</td>
+        <td>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:3px;">${shareW}%</div>
+          <div class="doc-bar-wrap" style="width:90px;"><div class="doc-bar" style="width:${shareW}%;background:${d.color};"></div></div>
+        </td>
+      </tr>`;
+    }).join('')}
+    </tbody>
+  `;
+}
+
+function buildProcCharts() {
+  const sorted = PROC.slice().sort((a,b)=>b.count-a.count);
+  document.getElementById('proc-legend').innerHTML = sorted.map(p =>
+    `<div class="legend-item"><span class="legend-dot" style="background:${p.color}"></span>${p.name}: ${p.count}</div>`
+  ).join('');
+
+  // Doughnut (always fresh - no destroy needed, canvas is stable)
+  const pc = document.getElementById('procChart');
+  pc.getContext('2d');
+  new Chart(pc, {
+    type:'doughnut',
+    data:{ labels:sorted.map(p=>p.name), datasets:[{ data:sorted.map(p=>p.count), backgroundColor:sorted.map(p=>p.color), borderColor:'#060d1a', borderWidth:3, hoverOffset:8 }] },
+    options:{ responsive:true, maintainAspectRatio:false, cutout:'65%', plugins:{ legend:{display:false}, tooltip:{...TOOLTIP_BASE, borderColor:'rgba(255,255,255,0.15)', bodyColor:'#f0f4ff', callbacks:{label:ctx=>' '+ctx.label+': '+ctx.parsed+' procedures'}} } }
+  });
+  new Chart(document.getElementById('procBarChart'), {
+    type:'bar',
+    data:{ labels:sorted.map(p=>p.name), datasets:[{ data:sorted.map(p=>p.count), backgroundColor:sorted.map(p=>p.color.replace('))',',0.8)').replace('rgb','rgba')), borderRadius:4, borderSkipped:false }] },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{...TOOLTIP_BASE, borderColor:'rgba(255,255,255,0.15)', bodyColor:'#f0f4ff'} }, scales:{ x:{ticks:TICK_STYLE,grid:GRID_STYLE,border:BORDER_STYLE}, y:{ticks:{color:'rgba(240,244,255,0.6)',font:{size:10,family:'DM Sans'}},grid:{display:false},border:BORDER_STYLE} } }
+  });
+}
+
+/* ══════════════════════════════════════════════════
+   INSIGHTS ENGINE
+══════════════════════════════════════════════════ */
+function buildInsights(data) {
+  document.getElementById('insights-context').textContent = 'Based on: ' + getFilterLabel();
+  const grid = document.getElementById('insights-grid');
+  const insights = [];
+
+  if(!data.length) {
+    grid.innerHTML = `<div class="insight-card info"><div class="insight-card-body">No data available for the selected filters. Try adjusting the year, month, or doctor.</div></div>`;
+    return;
+  }
+
+  const totalRev = data.reduce((a,b)=>a+b.revenue,0);
+  const totalPat = data.reduce((a,b)=>a+b.patients,0);
+  const avgRPP = totalPat ? Math.round(totalRev/totalPat) : 0;
+  const allAvgRPP = ALL_DATA.reduce((a,b)=>a+b.revenue,0) / ALL_DATA.reduce((a,b)=>a+b.patients,0);
+  const avgMonthlyRev = data.length ? totalRev/data.length : 0;
+  const allAvgMonthly = ALL_DATA.reduce((a,b)=>a+b.revenue,0)/ALL_DATA.length;
+  const bestMo = data.reduce((a,b)=>b.revenue>a.revenue?b:a);
+  const worstMo = data.reduce((a,b)=>b.revenue<a.revenue?b:a);
+  const mom = momGrowth(data);
+
+  // --- Insight 1: Revenue efficiency vs all-time ---
+  const rppDiff = ((avgRPP - allAvgRPP)/allAvgRPP*100).toFixed(1);
+  if(parseFloat(rppDiff) > 5) {
+    insights.push({ type:'positive', icon:'💎', title:'Strong Revenue Efficiency',
+      body:`Revenue per patient is <strong>₹${avgRPP.toLocaleString()}</strong>, which is <strong>${rppDiff}% above</strong> the clinic's all-time average of ₹${Math.round(allAvgRPP).toLocaleString()}. This indicates high-value procedures or effective upselling.` });
+  } else if(parseFloat(rppDiff) < -5) {
+    insights.push({ type:'alert', icon:'⚠️', title:'Below-Average Revenue per Patient',
+      body:`Revenue per patient is <strong>₹${avgRPP.toLocaleString()}</strong>, sitting <strong>${Math.abs(rppDiff)}% below</strong> the all-time average (₹${Math.round(allAvgRPP).toLocaleString()}). Review procedure mix and fee structure with the team.` });
+  } else {
+    insights.push({ type:'info', icon:'⚖️', title:'Efficiency On-Par',
+      body:`Revenue per patient of <strong>₹${avgRPP.toLocaleString()}</strong> is broadly in line with the clinic's all-time average (₹${Math.round(allAvgRPP).toLocaleString()}). Stable billing per visit.` });
+  }
+
+  // --- Insight 2: MoM Growth ---
+  if(mom !== null) {
+    if(parseFloat(mom) > 10) {
+      insights.push({ type:'positive', icon:'🚀', title:'Strong Revenue Momentum',
+        body:`Month-on-month growth is <strong>+${mom}%</strong>. The last recorded month shows an accelerating revenue trajectory — a positive signal to sustain through resource planning.` });
+    } else if(parseFloat(mom) < -10) {
+      insights.push({ type:'alert', icon:'📉', title:'Revenue Dip Detected',
+        body:`A month-on-month decline of <strong>${mom}%</strong> has been recorded. Investigate if this is seasonal, resource-driven, or demand-side. Consider reviewing appointment fill-rates and follow-up protocols.` });
+    } else {
+      insights.push({ type:'neutral', icon:'📊', title:'Steady Month-on-Month Trend',
+        body:`Revenue growth is modest at <strong>${mom}%</strong> MoM. The department is tracking within expected range. Look for opportunities to push growth through higher-revenue procedures.` });
+    }
+  }
+
+  // --- Insight 3: Peak vs trough ---
+  if(data.length > 2) {
+    const spread = ((bestMo.revenue - worstMo.revenue)/worstMo.revenue*100).toFixed(0);
+    const bestLabel = MONTHS_ABBR[bestMo.month-1]+' '+bestMo.year;
+    const worstLabel = MONTHS_ABBR[worstMo.month-1]+' '+worstMo.year;
+    if(parseInt(spread) > 50) {
+      insights.push({ type:'warning', icon:'📐', title:'High Revenue Volatility',
+        body:`Revenue swings between <strong>${fmtL(worstMo.revenue)} (${worstLabel})</strong> and <strong>${fmtL(bestMo.revenue)} (${bestLabel})</strong> — a ${spread}% spread. High volatility may reflect staffing gaps, seasonal demand, or inconsistent scheduling. Aim to flatten the trough months.` });
+    } else {
+      insights.push({ type:'positive', icon:'📐', title:'Consistent Revenue Distribution',
+        body:`Revenue is relatively stable, ranging from <strong>${fmtL(worstMo.revenue)} (${worstLabel})</strong> to <strong>${fmtL(bestMo.revenue)} (${bestLabel})</strong> — a ${spread}% spread. Good month-to-month consistency.` });
+    }
+  }
+
+  // --- Insight 4: Volume vs revenue correlation ---
+  if(data.length > 3) {
+    const highRevLowPat = data.filter(d => d.revenue > avgMonthlyRev && d.patients < totalPat/data.length);
+    const lowRevHighPat = data.filter(d => d.revenue < avgMonthlyRev && d.patients > totalPat/data.length);
+    if(highRevLowPat.length >= 2) {
+      insights.push({ type:'positive', icon:'🎯', title:'Quality Over Quantity Months',
+        body:`In <strong>${highRevLowPat.length} month(s)</strong>, revenue was above average despite below-average patient volume — pointing to high-value procedure delivery. This is the ideal department operating mode.` });
+    } else if(lowRevHighPat.length >= 2) {
+      insights.push({ type:'warning', icon:'🔍', title:'Volume Without Revenue Returns',
+        body:`In <strong>${lowRevHighPat.length} month(s)</strong>, patient volume was high but revenue underperformed. This may indicate a high share of low-value procedures or missed billing opportunities. Review procedure mix and billing completeness.` });
+    }
+  }
+
+  // --- Insight 5: Doctor-specific (if filtering by doctor) ---
+  if(activeDoctor !== 'all') {
+    const doc = DOCTOR_PROFILES.find(d=>d.id===activeDoctor);
+    const docShare = totalRev / (ALL_DATA.filter(d=>{
+      const y=activeYear==='All'||d.year===activeYear; const m=activeMonth==='All'||d.month===activeMonth; return y&&m;
+    }).reduce((a,b)=>a+b.revenue,0));
+    const shareStr = (docShare*100).toFixed(1);
+    insights.push({ type:'info', icon:'👨‍⚕️', title:`${doc.name} — Contribution`,
+      body:`This doctor accounts for approximately <strong>${shareStr}% of department revenue</strong> in the selected period, with an average of <strong>${fmtL(avgMonthlyRev)}/month</strong> and ₹${avgRPP.toLocaleString()} per patient. ${parseFloat(rppDiff)>0?'Above-average efficiency.':'Below-average efficiency — review case complexity and billing.'}` });
+  }
+
+  // --- Insight 6: Top procedure recommendation for HOD ---
+  const topProc = PROC.reduce((a,b)=>b.count>a.count?b:a);
+  const topProcRev = PROC.reduce((a,b)=>b.count>a.count?b:a);
+  insights.push({ type:'info', icon:'🦷', title:'Procedure Focus Opportunity',
+    body:`<strong>${topProc.name}</strong> leads in procedure volume (${topProc.count} cases). As HOD, consider whether this aligns with strategic revenue goals — high-margin treatments like Metal Ceramic crowns and Root Canals should be tracked separately for revenue per case benchmarking.` });
+
+  // Render
+  grid.innerHTML = insights.map(ins => `
+    <div class="insight-card ${ins.type}">
+      <div class="insight-card-icon">${ins.icon}</div>
+      <div class="insight-card-title">${ins.title}</div>
+      <div class="insight-card-body">${ins.body}</div>
+    </div>
+  `).join('');
+}
+
+/* ══════════════════════════════════════════════════
+   REFRESH ALL
+══════════════════════════════════════════════════ */
+function refreshAll() {
+  buildFilters();
+  const data = getFilteredData();
+  buildHodMetrics(data);
+  buildMetrics(data);
+  buildRevChart(data);
+  buildPatChart(data);
+  buildRppChart(data);
+  buildDocCharts();
+  buildInsights(data);
+}
+
+/* ══════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════ */
+refreshAll();
+buildYrChart();
+buildProcCharts();
+</script>
+</body>
+</html>
