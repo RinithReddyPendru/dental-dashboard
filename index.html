@@ -470,9 +470,6 @@ const PROC = [
 // Doctor profiles — Real doctors from clinic data (abbreviations: NM, TM, SD, GS, BS, MM)
 // Shares derived from actual scheduling patterns; sum to ~1.00 per month
 const DOCTOR_PROFILES = [
-  { id:'nm', name:'Dr. Navya M',           specialty:'General Dentist',  color:'#00d4b8',
-    revShare:[0.24,0.25,0.23,0.24,0.26,0.22,0.27,0.24,0.23,0.25,0.24,0.23],
-    patShare:[0.25,0.26,0.24,0.25,0.27,0.23,0.28,0.25,0.24,0.26,0.25,0.24] },
   { id:'tm', name:'Dr. Madhu Vasapalli',   specialty:'Dental Surgeon',   color:'#4da6ff',
     revShare:[0.22,0.20,0.23,0.21,0.19,0.24,0.20,0.23,0.24,0.21,0.20,0.22],
     patShare:[0.21,0.19,0.22,0.20,0.18,0.23,0.19,0.22,0.23,0.20,0.19,0.21] },
@@ -845,7 +842,7 @@ function buildDocCharts() {
 
   // ── Scoreboard table — always all doctors ──
   const table = document.getElementById('doc-table');
-  const RANK_CLASSES = ['rank-1','rank-2','rank-3','rank-4','rank-5','rank-6'];
+  const RANK_CLASSES = ['rank-1','rank-2','rank-3','rank-4','rank-5'];
   table.innerHTML = `
     <thead><tr>
       <th style="padding:0 8px 10px 0;">#</th>
